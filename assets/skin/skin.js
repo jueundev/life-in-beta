@@ -2067,16 +2067,45 @@
       return 5.5 + progress * 14;
     }
 
+    // 가운데 블로그 이름을 누르면 블로그 홈으로 간다 (끌면 지금처럼 시간대가 바뀐다)
+    var homeUrl = window.SKIN_HOME || '/';
+    var homeTap = null;
+    function overTagline(x, y) {
+      var tg = document.querySelector('.hero-tagline h2') || document.querySelector('.hero-tagline');
+      if (!tg) return false;
+      var r = tg.getBoundingClientRect();
+      return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
+    }
+    dragOverlay.addEventListener('mousemove', function(e) {
+      if (isDragging) return;
+      dragOverlay.style.cursor = overTagline(e.clientX, e.clientY) ? 'pointer' : 'grab';
+    });
     dragOverlay.addEventListener('mousedown', function(e) {
       if (e.button !== 0) return; // 우클릭(버튼2) 무시 — 시간 변경 안 함
+      if (overTagline(e.clientX, e.clientY)) { homeTap = { x: e.clientX, y: e.clientY }; e.preventDefault(); return; }
       isDragging = true;
       dragOverlay.style.cursor = 'grabbing';
       e.preventDefault();
     });
+    dragOverlay.addEventListener('mouseup', function(e) {
+      if (!homeTap) return;
+      var moved = Math.abs(e.clientX - homeTap.x) + Math.abs(e.clientY - homeTap.y);
+      homeTap = null;
+      if (moved < 8 && overTagline(e.clientX, e.clientY)) location.href = homeUrl;
+    });
     dragOverlay.addEventListener('touchstart', function(e) {
+      var t0 = e.touches[0];
+      if (t0 && overTagline(t0.clientX, t0.clientY)) { homeTap = { x: t0.clientX, y: t0.clientY }; return; }
       isDragging = true;
       e.preventDefault();
     }, { passive: false });
+    dragOverlay.addEventListener('touchend', function(e) {
+      if (!homeTap) return;
+      var t1 = e.changedTouches[0];
+      var moved = t1 ? Math.abs(t1.clientX - homeTap.x) + Math.abs(t1.clientY - homeTap.y) : 99;
+      homeTap = null;
+      if (moved < 10) location.href = homeUrl;
+    });
     dragOverlay.addEventListener('contextmenu', function(e) {
       e.preventDefault(); // 브라우저 기본 메뉴 막기 — illus contextmenu로 위임됨
     });
